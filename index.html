@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EPITECT Go/No-Go Dashboard</title>
+<style>
+  :root {
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --surface-2: #f4f1ec;
+    --line: #e5e0d8;
+    --line-soft: #ede8e0;
+    --text: #2a2520;
+    --text-dim: #8a8378;
+    --text-mid: #5c554d;
+    --accent: #a0763f;
+    --accent-soft: #f0e4d2;
+    --danger: #c4543e;
+    --warn: #c89a3d;
+    --ok: #5c8a5a;
+    --navy: #3a4a5c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'SF Mono', 'Consolas', 'Menlo', 'Malgun Gothic', monospace;
+    padding: 24px;
+    min-height: 100vh;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  header {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; }
+  h1 span { color: var(--accent); font-weight: 400; }
+  .subtitle { color: var(--text-dim); font-size: 0.85rem; margin-top: 4px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+  button:hover { background: var(--surface-2); border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #8a6635; }
+  button.gh { background: #24292f; color: #fff; border-color: #24292f; }
+  button.gh:hover { background: #000; }
+
+  .sync-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text-dim);
+  }
+  .sync-indicator.connected { color: var(--ok); border-color: var(--ok); }
+  .sync-indicator.syncing { color: var(--accent); }
+  .sync-indicator::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Success definition block */
+  .success-block {
+    background: var(--navy);
+    color: #fff;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .success-block::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--accent);
+  }
+  .success-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    opacity: 0.7;
+    margin-bottom: 8px;
+  }
+  .success-text {
+    font-size: 1.1rem;
+    line-height: 1.7;
+    font-weight: 400;
+  }
+  .success-text strong { color: var(--accent); font-weight: 600; }
+
+  /* Game conditions */
+  .conditions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .condition-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(42, 37, 32, 0.04);
+  }
+  .condition-label {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .condition-value {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .condition-sub {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+
+  /* Monthly cards */
+  .section-title {
+    font-size: 0.82rem;
+    color: var(--text-mid);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin: 28px 0 14px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 600;
+  }
+
+  .month-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(42, 37, 32, 0.04);
+    overflow: hidden;
+  }
+  .month-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .month-title {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .month-badge {
+    padding: 3px 10px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--line);
+  }
+  .month-badge.decision {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .month-verdict {
+    font-size: 0.78rem;
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .month-verdict.pending { color: var(--text-dim); }
+  .month-verdict.pass { color: var(--ok); border-color: var(--ok); background: rgba(92, 138, 90, 0.08); }
+  .month-verdict.warn { color: var(--warn); border-color: var(--warn); background: rgba(200, 154, 61, 0.08); }
+  .month-verdict.fail { color: var(--danger); border-color: var(--danger); background: rgba(196, 84, 62, 0.08); }
+
+  .month-body {
+    padding: 20px;
+  }
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .metric-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--line-soft);
+    position: relative;
+  }
+  .metric-row.pass { border-left: 3px solid var(--ok); }
+  .metric-row.warn { border-left: 3px solid var(--warn); }
+  .metric-row.fail { border-left: 3px solid var(--danger); }
+  .metric-row.pending { border-left: 3px solid var(--line); }
+  .metric-label {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .metric-target {
+    font-size: 0.75rem;
+    color: var(--text-mid);
+  }
+  .metric-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .metric-input-row input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    text-align: right;
+    font-weight: 600;
+  }
+  .metric-input-row input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .metric-unit {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    min-width: 28px;
+  }
+
+  .review-area {
+    margin-top: 16px;
+  }
+  .review-label {
+    font-size: 0.72rem;
+    color: var(--text-mid);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .review-textarea {
+    width: 100%;
+    min-height: 80px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  .review-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+
+  /* Decision block */
+  .decision-block {
+    background: var(--surface);
+    border: 2px solid var(--accent);
+    padding: 22px 24px;
+    margin-top: 14px;
+  }
+  .decision-title {
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 12px;
+  }
+  .decision-rule {
+    font-size: 0.85rem;
+    color: var(--text);
+    line-height: 1.8;
+  }
+  .decision-rule strong { color: var(--accent); }
+
+  /* Scenario cards */
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .scenario-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 14px 16px;
+  }
+  .scenario-card.go { border-left: 3px solid var(--ok); }
+  .scenario-card.pivot { border-left: 3px solid var(--warn); }
+  .scenario-card.exit { border-left: 3px solid var(--danger); }
+  .scenario-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+  }
+  .scenario-card.go .scenario-title { color: var(--ok); }
+  .scenario-card.pivot .scenario-title { color: var(--warn); }
+  .scenario-card.exit .scenario-title { color: var(--danger); }
+  .scenario-desc {
+    font-size: 0.78rem;
+    color: var(--text-mid);
+    line-height: 1.6;
+  }
+
+  /* Settings box */
+  .settings-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(42, 37, 32, 0.04);
+  }
+  .settings-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  .settings-toggle h3 {
+    font-size: 0.8rem;
+    color: var(--text-mid);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+  }
+  .settings-toggle .chevron {
+    color: var(--text-dim);
+    transition: transform 0.2s;
+  }
+  .settings-content {
+    display: none;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .settings-content.open { display: block; }
+  .settings-toggle.open .chevron { transform: rotate(90deg); }
+  .target-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .target-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .target-item label {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .target-item input {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    text-align: right;
+  }
+  .target-item input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* Footer */
+  footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    text-align: center;
+  }
+  footer .save-status { color: var(--ok); margin-left: 8px; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(42, 37, 32, 0.4);
+    backdrop-filter: blur(2px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 28px;
+    max-width: 560px;
+    width: 90%;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(42, 37, 32, 0.15);
+  }
+  .modal h2 { font-size: 1.1rem; margin-bottom: 16px; color: var(--accent); }
+  .modal p { color: var(--text-mid); font-size: 0.85rem; line-height: 1.6; margin-bottom: 14px; }
+  .modal label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-mid);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 14px;
+    margin-bottom: 6px;
+  }
+  .modal input[type="text"], .modal input[type="password"] {
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.88rem;
+  }
+  .modal input[type="text"]:focus, .modal input[type="password"]:focus {
+    outline: none; border-color: var(--accent);
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .modal-help {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    line-height: 1.7;
+    background: var(--surface-2);
+    padding: 12px 14px;
+    margin: 14px 0;
+  }
+  .modal-help a { color: var(--accent); text-decoration: none; }
+  .modal-help code {
+    background: var(--bg);
+    padding: 1px 5px;
+    font-size: 0.72rem;
+    border: 1px solid var(--line);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>EPITECT <span>Go / No-Go Dashboard</span></h1>
+    <div class="subtitle">기미방패 크림 · 화장품 진입 의사결정 프레임</div>
+  </div>
+  <div class="controls">
+    <span class="sync-indicator" id="ghStatus">GitHub 미연동</span>
+    <button onclick="openGithubModal()">⚙ GitHub 설정</button>
+    <button onclick="loadFromGithub()">↓ 불러오기</button>
+    <button class="gh" onclick="saveToGithub()">↑ GitHub 저장</button>
+    <button class="primary" onclick="saveToLocal()">로컬 저장</button>
+  </div>
+</header>
+
+<!-- Success Definition -->
+<div class="success-block">
+  <div class="success-label">성공의 정의 · Definition of Success</div>
+  <div class="success-text">
+    12개월 후, EPITECT 브랜드가 <strong>월 순이익 1,500만원</strong>을 달성한다면 성공이라 말할 수 있다. 이는 월 매출 <strong>6,000만~1억원</strong> 구간에 해당하며, 화장품 D2C 12개월 궤적에서 상위 25~35% 시나리오다.
+  </div>
+</div>
+
+<!-- Game Conditions -->
+<div class="conditions-grid">
+  <div class="condition-card">
+    <div class="condition-label">제품 카테고리</div>
+    <div class="condition-value">EPITECT</div>
+    <div class="condition-sub">기미방패 크림 · 멜라스마 타겟</div>
+  </div>
+  <div class="condition-card">
+    <div class="condition-label">런칭 시점</div>
+    <div class="condition-value">3개월 내</div>
+    <div class="condition-sub">OEM 준비 완료 상태</div>
+  </div>
+  <div class="condition-card">
+    <div class="condition-label">가용 자본</div>
+    <div class="condition-value">₩30,000,000</div>
+    <div class="condition-sub">아로필 운영비 제외</div>
+  </div>
+  <div class="condition-card">
+    <div class="condition-label">적자 런웨이</div>
+    <div class="condition-value">4개월</div>
+    <div class="condition-sub">Month 3 말까지 판단 필요</div>
+  </div>
+</div>
+
+<!-- Targets (collapsible) -->
+<div class="settings-box">
+  <div class="settings-toggle" onclick="toggleSettings()">
+    <h3>⚙ 목표 지표 수정</h3>
+    <span class="chevron">▸</span>
+  </div>
+  <div class="settings-content" id="settingsContent">
+    <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 14px;">기준 수치는 언제든 수정 가능합니다. 변경 시 자동으로 판정이 재계산됩니다.</p>
+    <div class="target-grid" id="targetGrid"></div>
+  </div>
+</div>
+
+<!-- Month 1 -->
+<div class="section-title">📅 Month 1 — 런칭 & 초기 학습</div>
+<div class="month-card" data-month="m1">
+  <div class="month-header">
+    <div class="month-title">
+      <span class="month-badge">M1</span>
+      런칭 후 30일 · 학습기
+    </div>
+    <div class="month-verdict pending" id="m1Verdict">결과 입력 대기</div>
+  </div>
+  <div class="month-body">
+    <div class="metrics-grid" id="m1Metrics"></div>
+    <div class="review-area">
+      <div class="review-label">📝 Month 1 리뷰</div>
+      <textarea class="review-textarea" data-review="m1"
+        placeholder="· 런칭 성과 관찰
+· 초기 광고 소재 중 가장 잘 돌아가는 것은?
+· 예상과 다른 점
+· 다음 달 우선순위"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- Month 2 -->
+<div class="section-title">📅 Month 2 — 최적화 & 검증</div>
+<div class="month-card" data-month="m2">
+  <div class="month-header">
+    <div class="month-title">
+      <span class="month-badge">M2</span>
+      런칭 후 60일 · 최적화기
+    </div>
+    <div class="month-verdict pending" id="m2Verdict">결과 입력 대기</div>
+  </div>
+  <div class="month-body">
+    <div class="metrics-grid" id="m2Metrics"></div>
+    <div class="review-area">
+      <div class="review-label">📝 Month 2 리뷰</div>
+      <textarea class="review-textarea" data-review="m2"
+        placeholder="· 최적화 효과 측정
+· 스케일업 가능한 소재/오디언스
+· 재구매 신호 관찰
+· Month 3 go/no-go 판단 근거 수집"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- Month 3 - DECISION POINT -->
+<div class="section-title">⚡ Month 3 — GO/NO-GO 결정점</div>
+<div class="month-card" data-month="m3">
+  <div class="month-header">
+    <div class="month-title">
+      <span class="month-badge decision">🚨 DECISION</span>
+      런칭 후 90일 · 결정의 달
+    </div>
+    <div class="month-verdict pending" id="m3Verdict">결과 입력 대기</div>
+  </div>
+  <div class="month-body">
+    <div class="metrics-grid" id="m3Metrics"></div>
+
+    <div class="decision-block">
+      <div class="decision-title">🎯 판정 로직</div>
+      <div class="decision-rule">
+        <strong>GO 조건:</strong> 아래 3개 지표 중 <strong>2개 이상</strong> 통과 → 화장품 집중 유지<br>
+        <strong>PIVOT 조건:</strong> 1개만 통과 → 전략 재설계 후 Month 4~6 추가 시도<br>
+        <strong>NO-GO 조건:</strong> 0~1개 통과 + 런웨이 부족 → 광고 중단, 재고 청산, 다른 방향 검토
+      </div>
+    </div>
+
+    <div class="scenario-grid">
+      <div class="scenario-card go">
+        <div class="scenario-title">✓ GO 시나리오</div>
+        <div class="scenario-desc">
+          광고 예산 공격적으로 확대. 월 매출 5,000만원+ 목표로 Month 6까지 풀 가속. 필요시 외부 자본(대출/투자) 고려.
+        </div>
+      </div>
+      <div class="scenario-card pivot">
+        <div class="scenario-title">⟳ PIVOT 시나리오</div>
+        <div class="scenario-desc">
+          광고 소재/오디언스/오퍼 전면 재설계. Month 5 말까지 추가 검증. 남은 자본 1,500만원 이내로 절약 모드.
+        </div>
+      </div>
+      <div class="scenario-card exit">
+        <div class="scenario-title">✕ NO-GO 시나리오</div>
+        <div class="scenario-desc">
+          광고 즉시 중단. 재고 소진 모드 전환. 아로필과 병행 운영 가능한 최소 단위로 축소. 남은 자본은 다음 기회 또는 생활비 보존.
+        </div>
+      </div>
+    </div>
+
+    <div class="review-area">
+      <div class="review-label">📝 Month 3 결정 기록 (중요)</div>
+      <textarea class="review-textarea" data-review="m3" style="min-height: 120px;"
+        placeholder="· 최종 판정: GO / PIVOT / NO-GO
+· 판정 근거 (숫자 기반)
+· 결정일: YYYY-MM-DD
+· 다음 단계 액션
+· 향후 6개월 달라진 플랜"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- Month 6 (Mid-review) -->
+<div class="section-title">📅 Month 6 — 중간 리뷰 (GO 시나리오 시)</div>
+<div class="month-card" data-month="m6">
+  <div class="month-header">
+    <div class="month-title">
+      <span class="month-badge">M6</span>
+      런칭 후 180일 · 중간 평가
+    </div>
+    <div class="month-verdict pending" id="m6Verdict">결과 입력 대기</div>
+  </div>
+  <div class="month-body">
+    <div class="metrics-grid" id="m6Metrics"></div>
+    <div class="review-area">
+      <div class="review-label">📝 Month 6 중간 리뷰</div>
+      <textarea class="review-textarea" data-review="m6"
+        placeholder="· Month 12 목표 달성 가능성 재평가
+· 브랜드 빌딩 진행 상황
+· 확장 제품 라인 검토 여부
+· 외부 투자/대출 필요 여부"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- Month 12 (Success criteria) -->
+<div class="section-title">🏁 Month 12 — 최종 평가</div>
+<div class="month-card" data-month="m12">
+  <div class="month-header">
+    <div class="month-title">
+      <span class="month-badge">M12</span>
+      런칭 후 360일 · 성공 판정
+    </div>
+    <div class="month-verdict pending" id="m12Verdict">결과 입력 대기</div>
+  </div>
+  <div class="month-body">
+    <div class="metrics-grid" id="m12Metrics"></div>
+    <div class="review-area">
+      <div class="review-label">📝 Month 12 총평</div>
+      <textarea class="review-textarea" data-review="m12"
+        placeholder="· 월 순익 1,500만원 달성 여부
+· 1년간 배운 것
+· 다음 12개월 계획
+· 브랜드 엑싯 / 확장 / 축소 중 어느 방향?"></textarea>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>EPITECT Go/No-Go Dashboard · 임호준 왈 "성공의 정의를 먼저 하라"</span>
+  <span class="save-status" id="saveStatus"></span>
+</footer>
+
+<!-- GitHub Modal -->
+<div class="modal-overlay" id="githubModal">
+  <div class="modal">
+    <h2>GitHub 저장 설정</h2>
+    <p>의사결정 기록을 GitHub 레포에 JSON 파일로 저장합니다.</p>
+    <div class="modal-help">
+      <strong>Personal Access Token:</strong><br>
+      1. <a href="https://github.com/settings/tokens/new?scopes=repo&description=EPITECT+GoNoGo" target="_blank">발급 페이지</a> 이동<br>
+      2. <code>repo</code> scope 체크 → Generate<br>
+      3. 토큰 복사해서 아래 붙여넣기<br>
+      <strong style="color: var(--danger);">Private 레포 사용 필수.</strong>
+    </div>
+    <label>소유자</label>
+    <input type="text" id="ghOwner" placeholder="GitHub username">
+    <label>레포 이름</label>
+    <input type="text" id="ghRepo" placeholder="예: chase-decisions">
+    <label>브랜치</label>
+    <input type="text" id="ghBranch" value="main">
+    <label>데이터 파일 경로</label>
+    <input type="text" id="ghPath" value="data/epitect_decision.json">
+    <label>Personal Access Token</label>
+    <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxx">
+    <div class="modal-actions">
+      <button onclick="closeGithubModal()">취소</button>
+      <button onclick="clearGithubConfig()" style="color: var(--danger);">해제</button>
+      <button class="primary" onclick="saveGithubConfig()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 목표 지표 설정 ====================
+const DEFAULT_TARGETS = {
+  m1: [
+    { key: 'roas', label: 'ROAS', target: 1.5, op: '>=', unit: '', format: 'decimal' },
+    { key: 'cac', label: 'CAC (고객 획득 비용)', target: 50000, op: '<=', unit: '원', format: 'won' },
+    { key: 'revenue', label: '월 매출', target: 5000000, op: '>=', unit: '원', format: 'won' },
+    { key: 'organic', label: '오가닉 유입 비중', target: 5, op: '>=', unit: '%', format: 'percent' }
+  ],
+  m2: [
+    { key: 'roas', label: 'ROAS', target: 1.8, op: '>=', unit: '', format: 'decimal' },
+    { key: 'revenue', label: '월 매출', target: 10000000, op: '>=', unit: '원', format: 'won' },
+    { key: 'repurchase', label: '재구매율', target: 10, op: '>=', unit: '%', format: 'percent' },
+    { key: 'cac', label: 'CAC', target: 40000, op: '<=', unit: '원', format: 'won' }
+  ],
+  m3: [
+    { key: 'roas', label: 'ROAS (GO 조건 1)', target: 2.0, op: '>=', unit: '', format: 'decimal' },
+    { key: 'revenue', label: '월 매출 (GO 조건 2)', target: 25000000, op: '>=', unit: '원', format: 'won' },
+    { key: 'ltvCac', label: 'LTV/CAC 비율 (GO 조건 3)', target: 1.5, op: '>=', unit: 'x', format: 'decimal' }
+  ],
+  m6: [
+    { key: 'revenue', label: '월 매출', target: 40000000, op: '>=', unit: '원', format: 'won' },
+    { key: 'profit', label: '월 순이익', target: 7000000, op: '>=', unit: '원', format: 'won' },
+    { key: 'roas', label: 'ROAS', target: 2.2, op: '>=', unit: '', format: 'decimal' }
+  ],
+  m12: [
+    { key: 'profit', label: '월 순이익 (성공 기준)', target: 15000000, op: '>=', unit: '원', format: 'won' },
+    { key: 'revenue', label: '월 매출', target: 60000000, op: '>=', unit: '원', format: 'won' },
+    { key: 'roas', label: 'ROAS', target: 2.5, op: '>=', unit: '', format: 'decimal' }
+  ]
+};
+
+const STORAGE_KEY = 'epitect_decision_v1';
+const GH_CONFIG_KEY = 'epitect_gh_config_v1';
+
+let DATA = loadData();
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return mergeWithDefaults(parsed);
+    }
+  } catch (e) {}
+  return defaultData();
+}
+
+function defaultData() {
+  return {
+    targets: JSON.parse(JSON.stringify(DEFAULT_TARGETS)),
+    actuals: { m1: {}, m2: {}, m3: {}, m6: {}, m12: {} },
+    reviews: { m1: '', m2: '', m3: '', m6: '', m12: '' },
+    updated: new Date().toISOString()
+  };
+}
+
+function mergeWithDefaults(data) {
+  const merged = defaultData();
+  if (data.targets) merged.targets = { ...merged.targets, ...data.targets };
+  if (data.actuals) merged.actuals = { ...merged.actuals, ...data.actuals };
+  if (data.reviews) merged.reviews = { ...merged.reviews, ...data.reviews };
+  return merged;
+}
+
+function saveToLocal() {
+  try {
+    DATA.updated = new Date().toISOString();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
+    showStatus('✓ 로컬 저장 ' + new Date().toLocaleTimeString('ko-KR'));
+  } catch (e) {
+    alert('저장 실패: ' + e.message);
+  }
+}
+
+function showStatus(msg, color) {
+  const s = document.getElementById('saveStatus');
+  s.textContent = msg;
+  s.style.color = color || 'var(--ok)';
+  setTimeout(() => { s.textContent = ''; }, 3000);
+}
+
+let saveTimeout;
+function autoSave() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(saveToLocal, 800);
+}
+
+// ==================== 포맷터 ====================
+function formatValue(val, format) {
+  if (val === '' || val === null || val === undefined) return '';
+  if (format === 'won') return '₩' + Number(val).toLocaleString('ko-KR');
+  if (format === 'percent') return val + '%';
+  if (format === 'decimal') return Number(val).toFixed(2);
+  return String(val);
+}
+
+function evalMetric(actual, target, op) {
+  if (actual === '' || actual === null || actual === undefined || isNaN(parseFloat(actual))) return 'pending';
+  const a = parseFloat(actual);
+  const t = parseFloat(target);
+  if (op === '>=') return a >= t ? 'pass' : (a >= t * 0.85 ? 'warn' : 'fail');
+  if (op === '<=') return a <= t ? 'pass' : (a <= t * 1.15 ? 'warn' : 'fail');
+  return 'pending';
+}
+
+// ==================== 렌더링 ====================
+function renderMonth(monthKey, containerId, verdictId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const targets = DATA.targets[monthKey] || [];
+  const actuals = DATA.actuals[monthKey] || {};
+
+  let passCount = 0, failCount = 0, totalSet = 0;
+
+  targets.forEach(metric => {
+    const actual = actuals[metric.key];
+    const status = evalMetric(actual, metric.target, metric.op);
+    if (status === 'pass') passCount++;
+    else if (status === 'fail') failCount++;
+    if (actual !== '' && actual !== undefined && actual !== null && !isNaN(parseFloat(actual))) totalSet++;
+
+    const row = document.createElement('div');
+    row.className = 'metric-row ' + status;
+    row.innerHTML = `
+      <div class="metric-label">${metric.label}</div>
+      <div class="metric-target">목표: ${metric.op === '>=' ? '≥' : '≤'} ${formatValue(metric.target, metric.format)}</div>
+      <div class="metric-input-row">
+        <input type="number" step="any"
+          value="${actual ?? ''}"
+          data-month="${monthKey}"
+          data-metric="${metric.key}"
+          placeholder="실제값 입력">
+        <span class="metric-unit">${metric.unit}</span>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+
+  // 판정
+  const verdictEl = document.getElementById(verdictId);
+  if (totalSet === 0) {
+    verdictEl.className = 'month-verdict pending';
+    verdictEl.textContent = '결과 입력 대기';
+  } else {
+    // m3 는 특별 로직
+    if (monthKey === 'm3') {
+      if (passCount >= 2) {
+        verdictEl.className = 'month-verdict pass';
+        verdictEl.textContent = `✓ GO (${passCount}/3)`;
+      } else if (passCount === 1) {
+        verdictEl.className = 'month-verdict warn';
+        verdictEl.textContent = `⟳ PIVOT (${passCount}/3)`;
+      } else {
+        verdictEl.className = 'month-verdict fail';
+        verdictEl.textContent = `✕ NO-GO (${passCount}/3)`;
+      }
+    } else {
+      const total = targets.length;
+      if (passCount === total) {
+        verdictEl.className = 'month-verdict pass';
+        verdictEl.textContent = `✓ 통과 (${passCount}/${total})`;
+      } else if (passCount >= Math.ceil(total / 2)) {
+        verdictEl.className = 'month-verdict warn';
+        verdictEl.textContent = `△ 부분 통과 (${passCount}/${total})`;
+      } else {
+        verdictEl.className = 'month-verdict fail';
+        verdictEl.textContent = `✕ 미달 (${passCount}/${total})`;
+      }
+    }
+  }
+}
+
+function renderAll() {
+  renderMonth('m1', 'm1Metrics', 'm1Verdict');
+  renderMonth('m2', 'm2Metrics', 'm2Verdict');
+  renderMonth('m3', 'm3Metrics', 'm3Verdict');
+  renderMonth('m6', 'm6Metrics', 'm6Verdict');
+  renderMonth('m12', 'm12Metrics', 'm12Verdict');
+  renderReviews();
+  renderTargetEditor();
+  attachInputListeners();
+}
+
+function renderReviews() {
+  ['m1','m2','m3','m6','m12'].forEach(m => {
+    const ta = document.querySelector(`textarea[data-review="${m}"]`);
+    if (ta && document.activeElement !== ta) {
+      ta.value = DATA.reviews[m] || '';
+    }
+  });
+}
+
+function renderTargetEditor() {
+  const grid = document.getElementById('targetGrid');
+  grid.innerHTML = '';
+  ['m1','m2','m3','m6','m12'].forEach(m => {
+    const monthLabel = { m1: 'Month 1', m2: 'Month 2', m3: 'Month 3 🚨', m6: 'Month 6', m12: 'Month 12' }[m];
+    DATA.targets[m].forEach(metric => {
+      const item = document.createElement('div');
+      item.className = 'target-item';
+      item.innerHTML = `
+        <label>${monthLabel} · ${metric.label}</label>
+        <input type="number" step="any" value="${metric.target}"
+          data-target-month="${m}" data-target-key="${metric.key}">
+      `;
+      grid.appendChild(item);
+    });
+  });
+}
+
+function attachInputListeners() {
+  // Actuals
+  document.querySelectorAll('input[data-month][data-metric]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const m = inp.dataset.month;
+      const k = inp.dataset.metric;
+      if (!DATA.actuals[m]) DATA.actuals[m] = {};
+      DATA.actuals[m][k] = inp.value === '' ? null : parseFloat(inp.value);
+      // Re-render this month only to update verdict and colors
+      const containerId = m + 'Metrics';
+      const verdictId = m + 'Verdict';
+      renderMonth(m, containerId, verdictId);
+      attachInputListenersForMonth(m);
+      autoSave();
+    });
+  });
+
+  // Targets
+  document.querySelectorAll('input[data-target-month]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const m = inp.dataset.targetMonth;
+      const k = inp.dataset.targetKey;
+      const target = DATA.targets[m].find(t => t.key === k);
+      if (target) target.target = parseFloat(inp.value) || 0;
+      // Re-render affected month
+      renderMonth(m, m + 'Metrics', m + 'Verdict');
+      attachInputListenersForMonth(m);
+      autoSave();
+    });
+  });
+
+  // Reviews
+  document.querySelectorAll('textarea[data-review]').forEach(ta => {
+    if (!ta.dataset.bound) {
+      ta.dataset.bound = '1';
+      ta.addEventListener('input', () => {
+        DATA.reviews[ta.dataset.review] = ta.value;
+        autoSave();
+      });
+    }
+  });
+}
+
+function attachInputListenersForMonth(m) {
+  document.querySelectorAll(`input[data-month="${m}"][data-metric]`).forEach(inp => {
+    inp.addEventListener('input', () => {
+      const k = inp.dataset.metric;
+      if (!DATA.actuals[m]) DATA.actuals[m] = {};
+      DATA.actuals[m][k] = inp.value === '' ? null : parseFloat(inp.value);
+      renderMonth(m, m + 'Metrics', m + 'Verdict');
+      attachInputListenersForMonth(m);
+      autoSave();
+    });
+  });
+}
+
+// ==================== Settings toggle ====================
+function toggleSettings() {
+  const toggle = document.querySelector('.settings-toggle');
+  const content = document.getElementById('settingsContent');
+  toggle.classList.toggle('open');
+  content.classList.toggle('open');
+}
+
+// ==================== GitHub ====================
+function getGithubConfig() {
+  try {
+    const raw = localStorage.getItem(GH_CONFIG_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function updateGhStatus() {
+  const cfg = getGithubConfig();
+  const el = document.getElementById('ghStatus');
+  if (cfg && cfg.owner && cfg.repo && cfg.token) {
+    el.textContent = `${cfg.owner}/${cfg.repo}`;
+    el.classList.add('connected');
+    el.classList.remove('syncing');
+  } else {
+    el.textContent = 'GitHub 미연동';
+    el.classList.remove('connected', 'syncing');
+  }
+}
+
+function openGithubModal() {
+  const cfg = getGithubConfig() || {};
+  document.getElementById('ghOwner').value = cfg.owner || '';
+  document.getElementById('ghRepo').value = cfg.repo || '';
+  document.getElementById('ghBranch').value = cfg.branch || 'main';
+  document.getElementById('ghPath').value = cfg.path || 'data/epitect_decision.json';
+  document.getElementById('ghToken').value = cfg.token || '';
+  document.getElementById('githubModal').classList.add('active');
+}
+
+function closeGithubModal() {
+  document.getElementById('githubModal').classList.remove('active');
+}
+
+function saveGithubConfig() {
+  const cfg = {
+    owner: document.getElementById('ghOwner').value.trim(),
+    repo: document.getElementById('ghRepo').value.trim(),
+    branch: document.getElementById('ghBranch').value.trim() || 'main',
+    path: document.getElementById('ghPath').value.trim() || 'data/epitect_decision.json',
+    token: document.getElementById('ghToken').value.trim()
+  };
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    alert('Owner, Repo, Token은 필수입니다.');
+    return;
+  }
+  localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(cfg));
+  updateGhStatus();
+  closeGithubModal();
+  showStatus('✓ GitHub 설정 저장됨');
+}
+
+function clearGithubConfig() {
+  if (!confirm('GitHub 연동을 해제하시겠습니까?')) return;
+  localStorage.removeItem(GH_CONFIG_KEY);
+  updateGhStatus();
+  closeGithubModal();
+}
+
+async function saveToGithub() {
+  const cfg = getGithubConfig();
+  if (!cfg) {
+    alert('먼저 GitHub 설정을 완료해주세요.');
+    return;
+  }
+  const el = document.getElementById('ghStatus');
+  el.classList.add('syncing');
+  el.textContent = '저장 중...';
+  try {
+    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+    let sha = null;
+    try {
+      const getRes = await fetch(url + `?ref=${cfg.branch}`, {
+        headers: { 'Authorization': `token ${cfg.token}` }
+      });
+      if (getRes.ok) {
+        const existing = await getRes.json();
+        sha = existing.sha;
+      }
+    } catch (e) {}
+    DATA.updated = new Date().toISOString();
+    const content = JSON.stringify(DATA, null, 2);
+    const encoded = btoa(unescape(encodeURIComponent(content)));
+    const body = {
+      message: `Update EPITECT decision ${new Date().toISOString().slice(0,16).replace('T',' ')}`,
+      content: encoded,
+      branch: cfg.branch
+    };
+    if (sha) body.sha = sha;
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `token ${cfg.token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || `HTTP ${res.status}`);
+    }
+    updateGhStatus();
+    showStatus(`✓ GitHub 저장 완료 ${new Date().toLocaleTimeString('ko-KR')}`);
+  } catch (err) {
+    updateGhStatus();
+    showStatus('✗ 저장 실패: ' + err.message, 'var(--danger)');
+  }
+}
+
+async function loadFromGithub() {
+  const cfg = getGithubConfig();
+  if (!cfg) { alert('먼저 GitHub 설정을 완료해주세요.'); return; }
+  if (!confirm('GitHub에서 데이터를 불러오면 현재 편집 내용이 덮어쓰여집니다.')) return;
+  const el = document.getElementById('ghStatus');
+  el.classList.add('syncing');
+  el.textContent = '불러오는 중...';
+  try {
+    const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${cfg.branch}`;
+    const res = await fetch(url, { headers: { 'Authorization': `token ${cfg.token}` } });
+    if (!res.ok) {
+      if (res.status === 404) throw new Error('파일이 아직 없습니다. 먼저 저장해주세요.');
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const file = await res.json();
+    const content = decodeURIComponent(escape(atob(file.content.replace(/\n/g, ''))));
+    DATA = mergeWithDefaults(JSON.parse(content));
+    saveToLocal();
+    renderAll();
+    updateGhStatus();
+    showStatus(`✓ 불러옴 ${new Date().toLocaleTimeString('ko-KR')}`);
+  } catch (err) {
+    updateGhStatus();
+    showStatus('✗ 불러오기 실패: ' + err.message, 'var(--danger)');
+  }
+}
+
+// ==================== 초기화 ====================
+renderAll();
+updateGhStatus();
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    e.preventDefault();
+    const cfg = getGithubConfig();
+    if (cfg) saveToGithub(); else saveToLocal();
+  }
+});
+</script>
+
+</body>
+</html>
